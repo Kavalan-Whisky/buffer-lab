@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>緩衝溶液實驗室 Buffer Lab｜Henderson–Hasselbalch 與酸雨</title>
+<meta name="description" content="互動式緩衝溶液計算：Henderson–Hasselbalch 方程式、緩衝容量、配方計算與酸雨 pH 簡化模型。">
+<style>
+:root{--bg:#f4f1e8;--card:#fffdf7;--ink:#21303a;--muted:#64727c;--line:#ddd3bd;--accent:#0e7c7b;--accent2:#e07a2f;--bad:#c0392b;--good:#1e7d46;--radius:16px}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;background:linear-gradient(160deg,#eef6f3,var(--bg) 45%,#f7ead9);color:var(--ink);line-height:1.55}
+header{max-width:1100px;margin:0 auto;padding:28px 16px 8px}
+h1{margin:0 0 6px;font-size:clamp(1.6rem,5vw,2.5rem);letter-spacing:.02em}
+h1 .en{color:var(--accent);font-size:.55em;display:block;letter-spacing:.18em;text-transform:uppercase}
+.sub{color:var(--muted);max-width:760px;margin:0}
+main{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:0 4px 18px rgba(60,50,20,.07)}
+h2{margin:0 0 4px;font-size:1.2rem}
+h3{margin:14px 0 6px;font-size:1rem}
+.hint{color:var(--muted);font-size:.9rem;margin:4px 0 12px}
+.grid{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:760px){.grid{grid-template-columns:1fr 1fr}.grid3{grid-template-columns:repeat(3,1fr)}}
+label{display:block;font-weight:600;font-size:.92rem;margin:10px 0 4px}
+label .val{color:var(--accent);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--accent);min-height:32px}
+input[type=number],select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;min-height:44px}
+:focus-visible{outline:3px solid var(--accent2);outline-offset:2px}
+.readouts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px}
+.stat{background:#f2f7f5;border:1px solid #d8e6e1;border-radius:12px;padding:10px;text-align:center}
+.stat .num{font-size:1.5rem;font-weight:800;font-variant-numeric:tabular-nums}
+.stat .lab{font-size:.8rem;color:var(--muted)}
+.phbig{font-size:2.6rem;font-weight:900;text-align:center;font-variant-numeric:tabular-nums}
+.phbar{height:18px;border-radius:9px;background:linear-gradient(90deg,#d73027,#fdae61,#ffffbf,#a6d96a,#1a9850,#4575b4,#762a83);position:relative;margin:8px 0 2px}
+.phmark{position:absolute;top:-4px;width:4px;height:26px;background:#21303a;border-radius:2px;transform:translateX(-2px)}
+.scale{display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted)}
+canvas{width:100%;height:280px;display:block;background:#fff;border:1px solid var(--line);border-radius:12px}
+.formula{background:#21303a;color:#eaf4f1;border-radius:12px;padding:12px 16px;font-family:ui-monospace,Menlo,Consolas,monospace;overflow-x:auto;white-space:nowrap}
+.warn{border-left:5px solid var(--accent2);background:#fdf3e7;padding:10px 14px;border-radius:0 10px 10px 0}
+.ok{color:var(--good);font-weight:700}.bad{color:var(--bad);font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;font-variant-numeric:tabular-nums}
+button{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:11px 18px;font:inherit;font-weight:700;cursor:pointer;min-height:44px}
+button.secondary{background:#e8e2d2;color:var(--ink)}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+footer{max-width:1100px;margin:0 auto;padding:8px 16px 36px;color:var(--muted);font-size:.86rem}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:.85rem}
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="en">Buffer Lab</span>🧪 緩衝溶液實驗室</h1>
+  <p class="sub">用 Henderson–Hasselbalch 方程式探索弱酸／共軛鹼如何抵抗 pH 變化：調整濃度、加入強酸或強鹼、看緩衝容量曲線，再延伸到酸雨與石灰岩中和的簡化模型。</p>
+</header>
+<main>
+  <section class="card" aria-labelledby="h-main">
+    <h2 id="h-main">1️⃣ 緩衝系統與 pH</h2>
+    <p class="hint">pH = pK<sub>a</sub> + log<sub>10</sub>([A<sup>−</sup>] / [HA])。當 [A<sup>−</sup>] = [HA] 時 pH = pK<sub>a</sub>；有效緩衝範圍約為 pK<sub>a</sub> ± 1。</p>
+    <div class="formula">pH = pKa + log10([共軛鹼] / [弱酸])</div>
+    <div class="grid">
+      <div>
+        <label for="preset">緩衝系統預設</label>
+        <select id="preset"></select>
+        <p class="hint" id="preset-note"></p>
+        <label for="acidConc">弱酸濃度 [HA]：<span class="val" id="acidConcVal"></span> mol/L</label>
+        <input type="range" id="acidConc" min="0.001" max="0.5" step="0.001" value="0.1">
+        <label for="baseConc">共軛鹼濃度 [A<sup>−</sup>]：<span class="val" id="baseConcVal"></span> mol/L</label>
+        <input type="range" id="baseConc" min="0.001" max="0.5" step="0.001" value="0.1">
+        <label for="volume">溶液體積：<span class="val" id="volumeVal"></span> mL</label>
+        <input type="range" id="volume" min="10" max="1000" step="10" value="100">
+      </div>
+      <div aria-live="polite">
+        <div class="phbig" id="phOut">–</div>
+        <div class="phbar" aria-hidden="true"><div class="phmark" id="phMark"></div></div>
+        <div class="scale"><span>0 強酸</span><span>7 中性</span><span>14 強鹼</span></div>
+        <div class="readouts">
+          <div class="stat"><div class="num" id="pkaOut">–</div><div class="lab">pK<sub>a</sub>（25 °C 近似）</div></div>
+          <div class="stat"><div class="num" id="ratioOut">–</div><div class="lab">[A<sup>−</sup>]/[HA] 比值</div></div>
+          <div class="stat"><div class="num" id="betaOut">–</div><div class="lab">緩衝容量 β（mol·L<sup>−1</sup>·pH<sup>−1</sup>）</div></div>
+          <div class="stat"><div class="num" id="rangeOut">–</div><div class="lab">有效範圍 pK<sub>a</sub>±1</div></div>
+        </div>
+        <p id="rangeVerdict"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-add">
+    <h2 id="h-add">2️⃣ 加入強酸／強鹼：緩衝能撐多久？</h2>
+    <p class="hint">強酸先與共軛鹼反應（H<sup>+</sup> + A<sup>−</sup> → HA），強鹼先與弱酸反應（OH<sup>−</sup> + HA → A<sup>−</sup> + H<sub>2</sub>O）。當其中一邊被耗盡，緩衝「崩潰」，pH 會快速衝向強酸／強鹼區。本頁以電荷平衡精確求解（理想溶液假設），耗盡後過量的 H<sup>+</sup>/OH<sup>−</sup> 直接決定 pH。</p>
+    <div class="grid">
+      <div>
+        <label for="addAcid">加入強酸（如 HCl）：<span class="val" id="addAcidVal"></span> mmol</label>
+        <input type="range" id="addAcid" min="0" max="30" step="0.1" value="0">
+        <label for="addBase">加入強鹼（如 NaOH）：<span class="val" id="addBaseVal"></span> mmol</label>
+        <input type="range" id="addBase" min="0" max="30" step="0.1" value="0">
+        <div class="btnrow">
+          <button type="button" id="resetAdd" class="secondary">重設加入量</button>
+          <button type="button" id="pureWaterBtn" class="secondary">對照：同量強酸加進純水</button>
+        </div>
+        <p id="addResult" aria-live="polite"></p>
+        <p id="waterResult" class="hint"></p>
+      </div>
+      <div>
+        <h3>pH 隨加入強酸／強鹼量變化</h3>
+        <canvas id="titrationChart" role="img" aria-label="pH 對加入強酸與強鹼毫莫耳數的曲線圖"></canvas>
+        <p class="hint">左側為加入強酸、右側為加入強鹼；平台區就是緩衝在工作，陡峭處代表緩衝耗盡。</p>
+      </div>
+    </div>
+    <h3>緩衝容量 β 隨 pH 變化</h3>
+    <p class="hint">β = 2.303 × ( C<sub>總</sub>·K<sub>a</sub>[H<sup>+</sup>] / (K<sub>a</sub>+[H<sup>+</sup>])<sup>2</sup> + [H<sup>+</sup>] + K<sub>w</sub>/[H<sup>+</sup>] )。β 在 pH ≈ pK<sub>a</sub> 時最大（約 0.576 × C<sub>總</sub>），濃度越高、容量越大。</p>
+    <canvas id="betaChart" role="img" aria-label="緩衝容量 beta 對 pH 的曲線圖"></canvas>
+  </section>
+
+  <section class="card" aria-labelledby="h-recipe">
+    <h2 id="h-recipe">3️⃣ 配方計算機</h2>
+    <p class="hint">給定目標 pH、總濃度與體積，反推弱酸與共軛鹼各需要多少。質量以常見無水鹽形式估算，實際試劑常有水合形式（如三水合醋酸鈉），秤量前務必確認瓶身標示。</p>
+    <div class="grid grid3">
+      <div><label for="targetPH">目標 pH</label><input type="number" id="targetPH" min="0" max="14" step="0.05" value="4.76"></div>
+      <div><label for="recipeConc">總濃度（mol/L）</label><input type="number" id="recipeConc" min="0.001" max="2" step="0.01" value="0.1"></div>
+      <div><label for="recipeVol">體積（mL）</label><input type="number" id="recipeVol" min="1" max="5000" step="10" value="500"></div>
+    </div>
+    <div id="recipeOut" aria-live="polite"></div>
+  </section>
+
+  <section class="card" aria-labelledby="h-rain">
+    <h2 id="h-rain">4️⃣ 酸雨：為什麼「天然雨水」pH 約 5.6？</h2>
+    <p>大氣中的 CO<sub>2</sub> 溶入雨水形成碳酸：CO<sub>2</sub>(aq) + H<sub>2</sub>O ⇌ H<sup>+</sup> + HCO<sub>3</sub><sup>−</sup>。以 25 °C、亨利常數 K<sub>H</sub> ≈ 3.4×10<sup>−2</sup> mol·L<sup>−1</sup>·atm<sup>−1</sup>、大氣 CO<sub>2</sub> 約 420 ppm、碳酸表觀 pK<sub>a1</sub> ≈ 6.35 估算，[CO<sub>2</sub>(aq)] ≈ 1.43×10<sup>−5</sup> mol/L，解得 pH ≈ <strong>5.6</strong>——這就是「未受污染雨水微酸」的原因，pH 低於 5.6 通常稱為酸雨。</p>
+    <p>燃燒產生的 SO<sub>2</sub> 與 NO<sub>x</sub> 在大氣中氧化成硫酸與硝酸，相當於往雨水加入強酸，把 pH 拉到 4 甚至更低。石灰岩（CaCO<sub>3</sub>）可中和酸：CaCO<sub>3</sub> + 2H<sup>+</sup> → Ca<sup>2+</sup> + CO<sub>2</sub> + H<sub>2</sub>O，這也是石灰岩地質區湖泊較能抵抗酸化的原因。</p>
+    <div class="grid">
+      <div>
+        <label for="co2ppm">大氣 CO<sub>2</sub>：<span class="val" id="co2ppmVal"></span> ppm</label>
+        <input type="range" id="co2ppm" min="280" max="1000" step="5" value="420">
+        <label for="strongAcidRain">SO<sub>2</sub>/NO<sub>x</sub> 衍生強酸：<span class="val" id="strongAcidRainVal"></span> µmol/L</label>
+        <input type="range" id="strongAcidRain" min="0" max="200" step="1" value="0">
+        <label for="limestone">石灰岩（CaCO<sub>3</sub>）投加量：<span class="val" id="limestoneVal"></span> mg/L</label>
+        <input type="range" id="limestone" min="0" max="50" step="0.5" value="0">
+      </div>
+      <div aria-live="polite">
+        <div class="readouts">
+          <div class="stat"><div class="num" id="rainPH">–</div><div class="lab">雨水 pH（簡化模型）</div></div>
+          <div class="stat"><div class="num" id="rainBasePH">–</div><div class="lab">僅 CO<sub>2</sub> 平衡 pH</div></div>
+          <div class="stat"><div class="num" id="limeNeed">–</div><div class="lab">完全中和強酸需 CaCO<sub>3</sub>（mg/L）</div></div>
+        </div>
+        <p id="rainVerdict"></p>
+        <p class="hint">簡化說明：假設雨水與大氣 CO<sub>2</sub> 完全平衡、強酸完全解離、石灰岩完全且即時反應；忽略氨、塵埃鹼性物質、有機酸、溫度與反應動力學。真實雨水 pH 需以採樣量測為準。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-notes">
+    <h2 id="h-notes">模型假設與近似（誠實標示）</h2>
+    <ul>
+      <li><strong>活性係數 = 1</strong>：以濃度代替活性，高離子強度下 pK<sub>a</sub> 會有可觀偏移。</li>
+      <li><strong>溫度固定 25 °C</strong>：pK<sub>a</sub> 與 K<sub>w</sub>（1.0×10<sup>−14</sup>）皆隨溫度變化，本頁不做溫度修正。</li>
+      <li><strong>單質子近似</strong>：磷酸鹽只取 pK<sub>a2</sub>、碳酸鹽只取 pK<sub>a2</sub>，忽略其他解離步驟。</li>
+      <li><strong>血液碳酸氫鹽 pK<sub>a</sub>′ ≈ 6.1 是「表觀」值</strong>：把 CO<sub>2</sub>(aq)+H<sub>2</sub>CO<sub>3</sub> 合併計算、且為生理條件（37 °C、離子強度約 0.15）下的表觀常數，不可與純水中的真實 pK<sub>a1</sub>（約 3.6／表觀 6.35）混為一談。</li>
+      <li>加入強酸／鹼時假設體積不變（加入固體或極濃溶液的近似）。</li>
+    </ul>
+    <div class="chips" id="presetChips" aria-label="各緩衝系統 pKa 一覽"></div>
+  </section>
+</main>
+<footer>
+  <p><strong>免責聲明：</strong>本頁為教育用途的簡化模型，計算結果僅供學習 Henderson–Hasselbalch 方程式、緩衝容量與酸雨概念之用，不構成實驗室配製、醫療或環境評估建議。實際配製緩衝液請依實驗室標準程序並以 pH 計校正；酸雨與環境水質判斷請以官方監測數據為準。</p>
+</footer>
+<script>
+"use strict";
+var KW = 1.0e-14;
+var PRESETS = [
+  {id:"acetate", name:"醋酸／醋酸根", acid:"醋酸 CH₃COOH", base:"醋酸根 CH₃COO⁻", pKa:4.76,
+   acidMass:60.05, acidForm:"醋酸（冰醋酸）", baseMass:82.03, baseForm:"無水醋酸鈉",
+   note:"最經典的實驗室緩衝液，適合 pH 約 3.8–5.8。"},
+  {id:"phosphate", name:"磷酸鹽（pKa2）", acid:"磷酸二氫根 H₂PO₄⁻", base:"磷酸氫根 HPO₄²⁻", pKa:7.20,
+   acidMass:119.98, acidForm:"磷酸二氫鈉（無水）", baseMass:141.96, baseForm:"磷酸氫二鈉（無水）",
+   note:"接近中性，常用於生物化學；此處只取第二解離步驟 pKa2 = 7.20。"},
+  {id:"ammonia", name:"銨／氨", acid:"銨離子 NH₄⁺", base:"氨 NH₃", pKa:9.25,
+   acidMass:53.49, acidForm:"氯化銨", baseMass:17.03, baseForm:"氨（以 NH₃ 計，實際多用氨水）",
+   note:"鹼性緩衝，適合 pH 約 8.3–10.3；氨易揮發，實際 pH 會漂移。"},
+  {id:"carbonate", name:"碳酸氫根／碳酸根（pKa2）", acid:"碳酸氫根 HCO₃⁻", base:"碳酸根 CO₃²⁻", pKa:10.33,
+   acidMass:84.01, acidForm:"碳酸氫鈉", baseMass:105.99, baseForm:"碳酸鈉（無水）",
+   note:"強鹼性緩衝；此處只取 pKa2 = 10.33，並忽略 CO₂ 逸散。"},
+  {id:"blood", name:"血液碳酸氫鹽（表觀 pKa′ ≈ 6.1）", acid:"CO₂(aq)+H₂CO₃（合併）", base:"碳酸氫根 HCO₃⁻", pKa:6.10,
+   acidMass:null, acidForm:"溶解 CO₂（由呼吸調控）", baseMass:84.01, baseForm:"碳酸氫鈉（僅示意）",
+   note:"⚠ 6.1 是生理條件下的「表觀」pKa′（37 °C、合併 CO₂(aq) 與 H₂CO₃），不是純水中碳酸的真實 pKa。血液 pH 約 7.4 靠 [HCO₃⁻]/[CO₂] ≈ 20:1 維持。"}
+];
+
+/* ---------- core pure functions ---------- */
+function hendersonHasselbalch(pKa, acidConc, baseConc){
+  if(!(acidConc>0) || !(baseConc>0)) return NaN;
+  return pKa + Math.log10(baseConc/acidConc);
+}
+function ratioForPH(pKa, targetPH){ return Math.pow(10, targetPH - pKa); }
+
+/* Exact ideal-solution pH via charge balance for a monoprotic buffer.
+   acidMol/baseMol: stoichiometric moles of HA and A- salt; strongAcidMol/
+   strongBaseMol: added HCl / NaOH moles; volumeL. Bisection on log10[H+]. */
+function solvePH(pKa, acidMol, baseMol, strongAcidMol, strongBaseMol, volumeL){
+  var Ka = Math.pow(10,-pKa), Ct = (acidMol+baseMol)/volumeL;
+  var Na = (baseMol + (strongBaseMol||0))/volumeL;   /* cation from salt + NaOH */
+  var Cl = (strongAcidMol||0)/volumeL;               /* anion from HCl */
+  function f(logH){
+    var H = Math.pow(10,logH);
+    var A = Ct*Ka/(Ka+H);
+    return H + Na - KW/H - A - Cl;  /* charge balance residual */
+  }
+  var lo=-16, hi=2, flo=f(lo);
+  for(var i=0;i<200;i++){
+    var mid=(lo+hi)/2, fm=f(mid);
+    if((flo>0)===(fm>0)){ lo=mid; flo=fm; } else { hi=mid; }
+  }
+  return -(lo+hi)/2;
+}
+
+/* Stoichiometric consumption of buffer by strong acid/base. */
+function addStrong(pKa, acidMol, baseMol, volumeL, addAcidMol, addBaseMol){
+  addAcidMol = addAcidMol||0; addBaseMol = addBaseMol||0;
+  var net = addAcidMol - addBaseMol; /* >0 net strong acid */
+  var a = acidMol, b = baseMol, excess = 0, exhausted = false;
+  if(net > 0){
+    var consumed = Math.min(b, net);
+    b -= consumed; a += consumed; excess = net - consumed;
+    exhausted = excess > 1e-12;
+  } else if(net < 0){
+    var need = -net, consumed2 = Math.min(a, need);
+    a -= consumed2; b += consumed2; excess = -(need - consumed2);
+    exhausted = excess < -1e-12;
+  }
+  var pH = solvePH(pKa, acidMol, baseMol, addAcidMol, addBaseMol, volumeL);
+  return {acidMol:a, baseMol:b, excessMol:excess, exhausted:exhausted, pH:pH};
+}
+
+/* Buffer capacity beta (mol/L per pH unit), van Slyke formula. */
+function bufferCapacity(pKa, totalConc, pH){
+  var Ka = Math.pow(10,-pKa), H = Math.pow(10,-pH);
+  return 2.303*( totalConc*Ka*H/Math.pow(Ka+H,2) + H + KW/H );
+}
+
+function recipe(pKa, targetPH, totalConc, volumeL){
+  var r = ratioForPH(pKa, targetPH);
+  var totalMol = totalConc*volumeL;
+  var baseMol = totalMol*r/(1+r), acidMol = totalMol/(1+r);
+  return {ratio:r, acidMol:acidMol, baseMol:baseMol,
+          acidConc:acidMol/volumeL, baseConc:baseMol/volumeL,
+          inRange: Math.abs(targetPH-pKa) <= 1};
+}
+
+/* --- acid rain simplified model --- */
+var KH_CO2 = 3.4e-2;          /* mol/L/atm at 25 C */
+var PKA1_CARBONIC = 6.35;     /* apparent, CO2(aq)+H2CO3 combined */
+function dissolvedCO2(co2ppm){ return KH_CO2 * co2ppm*1e-6; }
+function rainPH(co2ppm, strongAcidM, limestoneMgPerL){
+  var C = dissolvedCO2(co2ppm), Ka = Math.pow(10,-PKA1_CARBONIC);
+  var acid = Math.max(0, strongAcidM||0);
+  var limeMol = Math.max(0, limestoneMgPerL||0)/1000/100.09; /* CaCO3 mol/L */
+  var remaining = Math.max(0, acid - 2*limeMol);  /* CaCO3 neutralises 2 H+ */
+  /* charge balance: H = HCO3- + remaining strong-acid anion + OH- */
+  function f(logH){
+    var H = Math.pow(10,logH);
+    return H - C*Ka/(Ka+H) - remaining - KW/H;
+  }
+  var lo=-16, hi=2, flo=f(lo);
+  for(var i=0;i<200;i++){
+    var mid=(lo+hi)/2, fm=f(mid);
+    if((flo>0)===(fm>0)){ lo=mid; flo=fm; } else { hi=mid; }
+  }
+  return -(lo+hi)/2;
+}
+function limestoneNeededMgPerL(strongAcidM){
+  return Math.max(0, strongAcidM||0)/2*100.09*1000;
+}
+
+/* ---------- state & UI ---------- */
+var state = {presetId:"acetate", acidConc:0.1, baseConc:0.1, volumeML:100,
+             addAcidMMol:0, addBaseMMol:0, co2ppm:420, rainAcidUM:0, limestoneMg:0};
+function preset(){ for(var i=0;i<PRESETS.length;i++) if(PRESETS[i].id===state.presetId) return PRESETS[i]; return PRESETS[0]; }
+function $(id){ return document.getElementById(id); }
+function fmt(x,d){ return isFinite(x)? x.toFixed(d==null?2:d) : "–"; }
+
+function currentResult(){
+  var p = preset(), volL = state.volumeML/1000;
+  var acidMol = state.acidConc*volL, baseMol = state.baseConc*volL;
+  var res = addStrong(p.pKa, acidMol, baseMol, volL, state.addAcidMMol/1000, state.addBaseMMol/1000);
+  var totalConc = state.acidConc + state.baseConc;
+  return {p:p, volL:volL, acidMol:acidMol, baseMol:baseMol, res:res,
+          beta: bufferCapacity(p.pKa, totalConc, res.pH), totalConc:totalConc};
+}
+
+function setupCanvas(cv){
+  if(!cv || !cv.getContext) return null;
+  var dpr = (typeof window!=="undefined" && window.devicePixelRatio) || 1;
+  var w = cv.clientWidth || 600, h = cv.clientHeight || 280;
+  cv.width = Math.round(w*dpr); cv.height = Math.round(h*dpr);
+  var ctx = cv.getContext("2d");
+  if(!ctx) return null;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  return {ctx:ctx, w:w, h:h};
+}
+function axes(ctx,w,h,pad,xlab,ylab){
+  ctx.strokeStyle="#c9bfa5"; ctx.fillStyle="#64727c"; ctx.lineWidth=1;
+  ctx.font="11px system-ui,sans-serif";
+  ctx.beginPath(); ctx.moveTo(pad.l,pad.t); ctx.lineTo(pad.l,h-pad.b); ctx.lineTo(w-pad.r,h-pad.b); ctx.stroke();
+  ctx.fillText(xlab, w-pad.r-ctx.measureText(xlab).width, h-6);
+  ctx.save(); ctx.translate(12,(h)/2); ctx.rotate(-Math.PI/2);
+  ctx.fillText(ylab,-ctx.measureText(ylab).width/2,0); ctx.restore();
+}
+function drawTitration(){
+  var s = setupCanvas($("titrationChart")); if(!s) return;
+  var ctx=s.ctx,w=s.w,h=s.h,pad={l:38,r:12,t:12,b:30};
+  ctx.clearRect(0,0,w,h); axes(ctx,w,h,pad,"加入量 mmol（左：強酸／右：強鹼）","pH");
+  var p=preset(), volL=state.volumeML/1000;
+  var acidMol=state.acidConc*volL, baseMol=state.baseConc*volL;
+  var maxMMol = Math.max(5, (acidMol+baseMol)*1000*1.4);
+  function X(mmol){ return pad.l + (mmol+maxMMol)/(2*maxMMol)*(w-pad.l-pad.r); }
+  function Y(pH){ return pad.t + (14-pH)/14*(h-pad.t-pad.b); }
+  ctx.strokeStyle="#e5dcc4";
+  [0,3.5,7,10.5,14].forEach(function(v){ ctx.beginPath();ctx.moveTo(pad.l,Y(v));ctx.lineTo(w-pad.r,Y(v));ctx.stroke();
+    ctx.fillStyle="#64727c"; ctx.fillText(String(v),8,Y(v)+4); });
+  /* pKa line */
+  ctx.strokeStyle="#e07a2f"; ctx.setLineDash([5,4]);
+  ctx.beginPath();ctx.moveTo(pad.l,Y(p.pKa));ctx.lineTo(w-pad.r,Y(p.pKa));ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle="#e07a2f"; ctx.fillText("pKa "+p.pKa.toFixed(2), pad.l+4, Y(p.pKa)-5);
+  ctx.strokeStyle="#0e7c7b"; ctx.lineWidth=2.5; ctx.beginPath();
+  for(var i=0;i<=240;i++){
+    var mmol = -maxMMol + 2*maxMMol*i/240; /* negative = strong acid */
+    var pH = mmol<0 ? solvePH(p.pKa,acidMol,baseMol,-mmol/1000,0,volL)
+                    : solvePH(p.pKa,acidMol,baseMol,0,mmol/1000,volL);
+    var x=X(mmol), y=Y(Math.max(0,Math.min(14,pH)));
+    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  }
+  ctx.stroke(); ctx.lineWidth=1;
+  var cur = state.addBaseMMol - state.addAcidMMol;
+  var curPH = currentResult().res.pH;
+  ctx.fillStyle="#c0392b"; ctx.beginPath();
+  ctx.arc(X(Math.max(-maxMMol,Math.min(maxMMol,cur))), Y(Math.max(0,Math.min(14,curPH))),5,0,7); ctx.fill();
+}
+function drawBeta(){
+  var s = setupCanvas($("betaChart")); if(!s) return;
+  var ctx=s.ctx,w=s.w,h=s.h,pad={l:52,r:12,t:12,b:30};
+  ctx.clearRect(0,0,w,h); axes(ctx,w,h,pad,"pH","β (mol/L/pH)");
+  var p=preset(), Ct=state.acidConc+state.baseConc;
+  var lo=Math.max(0,p.pKa-3.5), hi=Math.min(14,p.pKa+3.5), maxB=0, i, pH;
+  for(i=0;i<=200;i++){ pH=lo+(hi-lo)*i/200; maxB=Math.max(maxB,bufferCapacity(p.pKa,Ct,pH)); }
+  maxB*=1.15;
+  function X(v){ return pad.l+(v-lo)/(hi-lo)*(w-pad.l-pad.r); }
+  function Y(v){ return pad.t+(1-v/maxB)*(h-pad.t-pad.b); }
+  ctx.fillStyle="#64727c";
+  for(var g=Math.ceil(lo);g<=hi;g++){ ctx.fillText(String(g),X(g)-3,h-pad.b+16); }
+  ctx.fillText(maxB.toFixed(3),4,pad.t+10);
+  ctx.strokeStyle="#e07a2f"; ctx.setLineDash([5,4]);
+  ctx.beginPath();ctx.moveTo(X(p.pKa),pad.t);ctx.lineTo(X(p.pKa),h-pad.b);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle="#e07a2f"; ctx.fillText("pKa",X(p.pKa)+4,pad.t+12);
+  ctx.strokeStyle="#0e7c7b"; ctx.lineWidth=2.5; ctx.beginPath();
+  for(i=0;i<=240;i++){ pH=lo+(hi-lo)*i/240; var x=X(pH),y=Y(bufferCapacity(p.pKa,Ct,pH));
+    if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y); }
+  ctx.stroke(); ctx.lineWidth=1;
+  var cur=currentResult();
+  ctx.fillStyle="#c0392b"; ctx.beginPath();
+  ctx.arc(X(Math.max(lo,Math.min(hi,cur.res.pH))),Y(Math.min(maxB,cur.beta)),5,0,7);ctx.fill();
+}
+
+function update(){
+  var p=preset(), cur=currentResult(), res=cur.res;
+  $("preset-note").textContent = p.note;
+  $("acidConcVal").textContent = fmt(state.acidConc,3);
+  $("baseConcVal").textContent = fmt(state.baseConc,3);
+  $("volumeVal").textContent = state.volumeML;
+  $("addAcidVal").textContent = fmt(state.addAcidMMol,1);
+  $("addBaseVal").textContent = fmt(state.addBaseMMol,1);
+  $("phOut").textContent = "pH " + fmt(res.pH,2);
+  $("phMark").style.left = (Math.max(0,Math.min(14,res.pH))/14*100)+"%";
+  $("pkaOut").textContent = fmt(p.pKa,2);
+  var ratio = res.acidMol>0 ? res.baseMol/res.acidMol : Infinity;
+  $("ratioOut").textContent = isFinite(ratio)? fmt(ratio,2) : "∞";
+  $("betaOut").textContent = fmt(cur.beta,4);
+  $("rangeOut").textContent = fmt(p.pKa-1,1)+"–"+fmt(p.pKa+1,1);
+  var inRange = Math.abs(res.pH-p.pKa)<=1 && !res.exhausted;
+  $("rangeVerdict").innerHTML = res.exhausted
+    ? '<span class="bad">⚠ 緩衝已耗盡！</span>過量 ' + fmt(Math.abs(res.excessMol)*1000,2) + ' mmol ' + (res.excessMol>0?"強酸":"強鹼") + ' 無法被中和，pH 由過量強酸／強鹼主導。'
+    : inRange ? '<span class="ok">✓ 在有效緩衝範圍內</span>（pH 距 pKa 不超過 1）。'
+              : '<span class="bad">△ 已超出 pKa ± 1</span>，緩衝能力明顯下降。';
+  var hh = hendersonHasselbalch(p.pKa, state.acidConc, state.baseConc);
+  $("addResult").innerHTML =
+    "初始（Henderson–Hasselbalch）pH ≈ <strong>"+fmt(hh,2)+"</strong>；加入後剩餘弱酸 <strong>"+
+    fmt(res.acidMol*1000,2)+" mmol</strong>、共軛鹼 <strong>"+fmt(res.baseMol*1000,2)+
+    " mmol</strong>，目前 pH = <strong>"+fmt(res.pH,2)+"</strong>（ΔpH = "+fmt(res.pH-hh,2)+"）。";
+  drawTitration(); drawBeta(); updateRecipe(); updateRain();
+}
+function updateRecipe(){
+  var p=preset();
+  var tPH=parseFloat($("targetPH").value), conc=parseFloat($("recipeConc").value), volML=parseFloat($("recipeVol").value);
+  if(!(conc>0)||!(volML>0)||!isFinite(tPH)){ $("recipeOut").innerHTML='<p class="warn">請輸入有效的目標 pH、濃度與體積。</p>'; return; }
+  var r=recipe(p.pKa,tPH,conc,volML/1000);
+  function mass(mol,m){ return m==null? "—（氣體／溶解態，不秤量）" : fmt(mol*m,3)+" g"; }
+  $("recipeOut").innerHTML =
+    (r.inRange? "" : '<p class="warn">⚠ 目標 pH 距 pKa 超過 1，緩衝效果差，建議換一個 pKa 更接近目標的系統。</p>')+
+    "<table><tr><th>成分</th><th>濃度 (mol/L)</th><th>莫耳數 (mmol)</th><th>質量估算</th></tr>"+
+    "<tr><td>"+p.acid+"（"+p.acidForm+"）</td><td>"+fmt(r.acidConc,4)+"</td><td>"+fmt(r.acidMol*1000,2)+"</td><td>"+mass(r.acidMol,p.acidMass)+"</td></tr>"+
+    "<tr><td>"+p.base+"（"+p.baseForm+"）</td><td>"+fmt(r.baseConc,4)+"</td><td>"+fmt(r.baseMol*1000,2)+"</td><td>"+mass(r.baseMol,p.baseMass)+"</td></tr></table>"+
+    "<p class='hint'>[A⁻]/[HA] = "+fmt(r.ratio,3)+"。作法示意：溶於約八成體積的去離子水，混合後以 pH 計微調，再定容至 "+volML+" mL。質量為無水形式估算，水合鹽請自行換算。</p>";
+}
+function updateRain(){
+  $("co2ppmVal").textContent = state.co2ppm;
+  $("strongAcidRainVal").textContent = state.rainAcidUM;
+  $("limestoneVal").textContent = fmt(state.limestoneMg,1);
+  var acidM = state.rainAcidUM*1e-6;
+  var base = rainPH(state.co2ppm,0,0);
+  var ph = rainPH(state.co2ppm,acidM,state.limestoneMg);
+  $("rainPH").textContent = fmt(ph,2);
+  $("rainBasePH").textContent = fmt(base,2);
+  $("limeNeed").textContent = fmt(limestoneNeededMgPerL(acidM),1);
+  var verdict;
+  if(state.rainAcidUM===0) verdict = "只有 CO₂ 平衡：pH ≈ "+fmt(base,2)+"，這是「天然微酸雨水」的基準。";
+  else if(ph<5.6) verdict = '<span class="bad">pH '+fmt(ph,2)+' &lt; 5.6，屬於酸雨。</span>強酸濃度每增加 10 倍，pH 約再降 1（在強酸主導區）。';
+  else verdict = '<span class="ok">石灰岩已把 pH 拉回 5.6 以上。</span>注意這是完全反應的簡化估算，野外溶解速率慢得多。';
+  $("rainVerdict").innerHTML = verdict;
+}
+
+function bind(id,key,parse){
+  $(id).addEventListener("input",function(e){ state[key]=parse(e.target.value); update(); });
+}
+function init(){
+  var sel=$("preset");
+  PRESETS.forEach(function(p){
+    var o=document.createElement("option"); o.value=p.id;
+    o.textContent=p.name+"（pKa "+p.pKa.toFixed(2)+"）"; sel.appendChild(o);
+  });
+  sel.value=state.presetId;
+  sel.addEventListener("change",function(){
+    state.presetId=sel.value;
+    $("targetPH").value=preset().pKa.toFixed(2);
+    update();
+  });
+  bind("acidConc","acidConc",parseFloat); bind("baseConc","baseConc",parseFloat);
+  bind("volume","volumeML",parseFloat);
+  bind("addAcid","addAcidMMol",parseFloat); bind("addBase","addBaseMMol",parseFloat);
+  bind("co2ppm","co2ppm",parseFloat); bind("strongAcidRain","rainAcidUM",parseFloat);
+  bind("limestone","limestoneMg",parseFloat);
+  ["targetPH","recipeConc","recipeVol"].forEach(function(id){
+    $(id).addEventListener("input",updateRecipe);
+  });
+  $("resetAdd").addEventListener("click",function(){
+    state.addAcidMMol=0; state.addBaseMMol=0;
+    $("addAcid").value=0; $("addBase").value=0; $("waterResult").textContent=""; update();
+  });
+  $("pureWaterBtn").addEventListener("click",function(){
+    var mmol=Math.max(state.addAcidMMol,1), volL=state.volumeML/1000;
+    var waterPH=-Math.log10(mmol/1000/volL);
+    var buf=addStrong(preset().pKa,state.acidConc*volL,state.baseConc*volL,volL,mmol/1000,0).pH;
+    $("waterResult").textContent="對照：把 "+fmt(mmol,1)+" mmol 強酸加進 "+state.volumeML+
+      " mL 純水，pH 會掉到約 "+fmt(waterPH,2)+"；加進此緩衝液則為 pH "+fmt(buf,2)+"——這就是緩衝的威力。";
+  });
+  var chips=$("presetChips");
+  PRESETS.forEach(function(p){
+    var s=document.createElement("span"); s.className="chip";
+    s.textContent=p.name+" pKa "+p.pKa.toFixed(2); chips.appendChild(s);
+  });
+  if(typeof window!=="undefined" && window.addEventListener){
+    var t=null;
+    window.addEventListener("resize",function(){ clearTimeout(t); t=setTimeout(update,120); });
+  }
+  update();
+}
+window.__app = {
+  PRESETS:PRESETS, state:state,
+  hendersonHasselbalch:hendersonHasselbalch, ratioForPH:ratioForPH,
+  solvePH:solvePH, addStrong:addStrong, bufferCapacity:bufferCapacity,
+  recipe:recipe, dissolvedCO2:dissolvedCO2, rainPH:rainPH,
+  limestoneNeededMgPerL:limestoneNeededMgPerL,
+  currentResult:currentResult, update:update,
+  setPreset:function(id){ state.presetId=id; var s=$("preset"); if(s)s.value=id; update(); }
+};
+init(); /* script is at end of body: DOM is ready */
+</script>
+</body>
+</html>
